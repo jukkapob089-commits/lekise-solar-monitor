@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Lekise - Solar Monitor Dashboard</title>
+    <!-- โหลด Font Noto Sans Thai -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <!-- ดึงไฟล์ CSS มาใช้งาน -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- Modal Radar Scan (ลอยอยู่หน้าสุด) -->
+    <div class="scan-modal-overlay" id="scanModal">
+        <div class="scan-box" id="scanBox">
+            <div class="radar-container">
+                <div class="pulse" id="pulse1"></div>
+                <div class="pulse" id="pulse2"></div>
+                <div class="radar-center" id="radarCenter">
+                    <svg id="btSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5"></polyline>
+                    </svg>
+                </div>
+            </div>
+            <h3 class="scan-title" id="scanTitle">ค้นหาสัญญาณ</h3>
+            <p class="scan-subtitle" id="scanSubtitle">กรุณาเลือกอุปกรณ์ ESP32 จากหน้าต่างระบบ</p>
+        </div>
+    </div>
+
+    <!-- แถบเมนูด้านบน (ปรับโครงสร้างใหม่เพื่อให้อยู่ตรงกลาง) -->
+    <div class="navbar">
+        <!-- กล่องสำหรับโลโก้และชื่อบริษัท (จะถูก CSS สั่งให้อยู่ตรงกลางจอ) -->
+        <div class="nav-center">
+            <div class="logo-group">
+                <!-- ไอคอนรูปหลอดไฟ -->
+                <svg class="bulb-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 18h6"></path>
+                    <path d="M10 22h4"></path>
+                    <path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1.45.62 2.72 1.5 3.5.76.76 1.23 1.52 1.41 2.5"></path>
+                </svg>
+                <h1>Lekise</h1>
+            </div>
+            <p>Solar Monitoring</p>
+        </div>
+        
+        <!-- ปุ่มเชื่อมต่อ (อยู่ขวาเหมือนเดิม) -->
+        <button id="connectBtn">
+            <div class="bt-status-icon"></div>
+            <span id="bt-text">เชื่อมต่อ</span>
+        </button>
+    </div>
+
+    <div class="container">
+        <!-- หน้าจอแจ้งเตือนตอนเริ่ม (Idle) -->
+        <div id="overlay-warning">
+            <img src="lekise-mascot.png" alt="Lekise Mascot" class="mascot-img">
+            
+            <h2>โปรดเชื่อมต่ออุปกรณ์</h2>
+            <p>กดปุ่ม "เชื่อมต่อ" ที่มุมขวาบน<br>เพื่อเริ่มซิงค์ข้อมูล Real-time</p>
+        </div>
+
+        <!-- หน้าปัด Dashboard -->
+        <div id="dashboard" class="dashboard-container">
+            
+            <!-- เพิ่มแถบแสดงชื่ออุปกรณ์ที่เชื่อมต่อ -->
+            <div class="device-info-bar">
+                <div class="device-status-dot"></div>
+                <span class="info-label">กำลังดูข้อมูลของ:</span>
+                <span class="info-name" id="connectedDeviceName">-</span>
+            </div>
+
+            <!-- Grid แสดงค่าไฟฟ้า -->
+            <div class="dashboard-grid">
+                <div class="data-card">
+                    <div class="card-header"><div class="icon-box icon-v">⚡</div>แรงดัน (Voltage)</div>
+                    <div class="value-display" id="val-v">0.00<span class="unit">V</span></div>
+                </div>
+                <div class="data-card">
+                    <div class="card-header"><div class="icon-box icon-a">🔌</div>กระแส (Current)</div>
+                    <div class="value-display" id="val-a">0.00<span class="unit">A</span></div>
+                </div>
+                <div class="data-card">
+                    <div class="card-header"><div class="icon-box icon-w">📈</div>กำลังไฟ (Power)</div>
+                    <div class="value-display" id="val-w">0.00<span class="unit">W</span></div>
+                </div>
+                <div class="data-card">
+                    <div class="card-header"><div class="icon-box icon-t">🌡️</div>อุณหภูมิ (Temp)</div>
+                    <div class="value-display" id="val-t">0.0<span class="unit">°C</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal ยืนยันการตัดการเชื่อมต่อ -->
+    <div class="custom-modal-overlay" id="disconnectModal">
+        <div class="confirm-box">
+            <div class="warning-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                    <line x1="12" y1="9" x2="12" y2="13"></line>
+                    <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                </svg>
+            </div>
+            <h3>ตัดการเชื่อมต่อ</h3>
+            <p>คุณต้องการยกเลิกการเชื่อมต่อกับอุปกรณ์นี้ใช่หรือไม่?</p>
+            <div class="modal-actions">
+                <button id="cancelDisconnectBtn" class="btn-cancel">ยกเลิก</button>
+                <button id="confirmDisconnectBtn" class="btn-confirm">ตัดเชื่อมต่อ</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ดึงไฟล์ JavaScript มาใช้งาน -->
+    <script src="script.js"></script>
+</body>
+</html>
